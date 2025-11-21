@@ -1,11 +1,17 @@
 import { useState } from "react";
-import { loginUser } from "../api";
+import { useAuth } from "../context/AuthContext";
 import { useNavigate } from "react-router-dom";
 
 export default function Login() {
   const navigate = useNavigate();
-  const [form, setForm] = useState({ email: "", password: "" });
+  const { login } = useAuth();
+
+  const [form, setForm] = useState({
+    email: "",
+    password: "",
+  });
   const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
 
   const handleChange = (e) => {
     setForm({ ...form, [e.target.name]: e.target.value });
@@ -14,59 +20,75 @@ export default function Login() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
+    setLoading(true);
 
     try {
-      const res = await loginUser(form);
+      const result = await login(form.email, form.password);
 
-      localStorage.setItem("token", res.data.token);
-      localStorage.setItem("user_id", res.data.user.id);
-
-      navigate("/dashboard");
+      if (result.success) {
+        navigate("/dashboard");
+      } else {
+        setError(result.error);
+      }
     } catch (err) {
-      setError("Invalid login details");
+      setError("An unexpected error occurred");
+    } finally {
+      setLoading(false);
     }
   };
 
   return (
-    <div className="flex items-center justify-center min-h-screen bg-gray-100 p-4">
-      <div className="bg-white p-8 rounded-2xl shadow-xl w-full max-w-md">
-        <h2 className="text-2xl font-bold mb-6 text-center">Login</h2>
+    <div style={{ maxWidth: "400px", margin: "50px auto", padding: "20px" }}>
+      <h2>Login to Your Account</h2>
+      {error && (
+        <div style={{ color: "red", marginBottom: "15px" }}>{error}</div>
+      )}
 
-        {error && <p className="text-red-500 text-center mb-3">{error}</p>}
+      <form onSubmit={handleSubmit}>
+        <div style={{ marginBottom: "15px" }}>
+          <input
+            type="email"
+            name="email"
+            placeholder="Email"
+            value={form.email}
+            onChange={handleChange}
+            required
+            style={{ width: "100%", padding: "10px", fontSize: "16px" }}
+          />
+        </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label className="block mb-1 font-medium">Email</label>
-            <input
-              type="email"
-              name="email"
-              value={form.email}
-              onChange={handleChange}
-              required
-              className="w-full p-2 border rounded-lg"
-            />
-          </div>
+        <div style={{ marginBottom: "15px" }}>
+          <input
+            type="password"
+            name="password"
+            placeholder="Password"
+            value={form.password}
+            onChange={handleChange}
+            required
+            style={{ width: "100%", padding: "10px", fontSize: "16px" }}
+          />
+        </div>
 
-          <div>
-            <label className="block mb-1 font-medium">Password</label>
-            <input
-              type="password"
-              name="password"
-              value={form.password}
-              onChange={handleChange}
-              required
-              className="w-full p-2 border rounded-lg"
-            />
-          </div>
+        <button
+          type="submit"
+          disabled={loading}
+          style={{
+            width: "100%",
+            padding: "12px",
+            backgroundColor: loading ? "#ccc" : "#007bff",
+            color: "white",
+            border: "none",
+            fontSize: "16px",
+            cursor: loading ? "not-allowed" : "pointer",
+          }}
+        >
+          {loading ? "Logging in..." : "Login"}
+        </button>
+      </form>
 
-          <button
-            type="submit"
-            className="w-full bg-blue-500 text-white p-2 rounded-lg hover:bg-blue-600"
-          >
-            Login
-          </button>
-        </form>
-      </div>
+      <p style={{ marginTop: "15px", textAlign: "center" }}>
+        Don't have an account? <a href="/register">Register here</a>
+      </p>
     </div>
   );
 }

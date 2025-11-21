@@ -1,9 +1,10 @@
 import React, { useState } from "react";
-import { registerUser } from "../api";  // <-- make sure this path is correct
+import { useAuth } from "../context/AuthContext";
 import { useNavigate } from "react-router-dom";
 
 const Register = () => {
   const navigate = useNavigate();
+  const { register } = useAuth();
 
   const [form, setForm] = useState({
     name: "",
@@ -12,38 +13,34 @@ const Register = () => {
   });
 
   const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
 
-  // handle form change
   const handleChange = (e) => {
     setForm({ ...form, [e.target.name]: e.target.value });
   };
 
-  // submit form
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
+    setLoading(true);
 
     try {
-      const res = await registerUser({
-        name: form.name,
-        email: form.email,
-        password: form.password,
-      });
-
-      // Save user login details
-      localStorage.setItem("token", res.data.token);
-      localStorage.setItem("user_id", res.data.user.id);
-
-      navigate("/login");
-
+      const result = await register(form.name, form.email, form.password);
+      
+      if (result.success) {
+        navigate("/dashboard");
+      } else {
+        setError(result.error);
+      }
     } catch (err) {
-      console.log(err);
       setError("Registration failed. Try again.");
+    } finally {
+      setLoading(false);
     }
   };
 
   return (
-    <div className="formBox" style={styles.container}>
+    <div style={styles.container}>
       <h2>Register</h2>
 
       {error && <p style={styles.error}>{error}</p>}
@@ -79,13 +76,21 @@ const Register = () => {
           style={styles.input}
         />
 
-        <button type="submit" style={styles.button}>Register</button>
+        <button 
+          type="submit" 
+          disabled={loading}
+          style={{...styles.button, backgroundColor: loading ? "#ccc" : "#4CAF50"}}
+        >
+          {loading ? "Registering..." : "Register"}
+        </button>
       </form>
+      
+      <p style={{ marginTop: "15px", textAlign: "center" }}>
+        Already have an account? <a href="/login">Login here</a>
+      </p>
     </div>
   );
 };
-
-export default Register;
 
 const styles = {
   container: {
@@ -108,7 +113,6 @@ const styles = {
   },
   button: {
     padding: "10px",
-    background: "#4CAF50",
     color: "white",
     border: "none",
     cursor: "pointer",
@@ -119,3 +123,5 @@ const styles = {
     marginBottom: "10px",
   },
 };
+
+export default Register;
