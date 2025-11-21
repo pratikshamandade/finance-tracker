@@ -1,16 +1,21 @@
 import React, { useState } from "react";
 import { addExpense } from "../api";
 import { useNavigate } from "react-router-dom";
+import { useGoals } from "../context/GoalsContext";
+import { PiggyBank, Wallet, Target } from 'lucide-react';
 
 export default function AddExpense() {
   const navigate = useNavigate();
+  const { goals, addToGoal, getActiveGoals } = useGoals();
   
   const [form, setForm] = useState({
     amount: "",
     category: "",
     note: "",
     date: new Date().toISOString().split('T')[0],
-    user_id: localStorage.getItem("user_id") || "1" // Get from localStorage or default
+    user_id: localStorage.getItem("user_id") || "1",
+    isSavings: false, // NEW: Track if this is savings
+    goalId: "" // NEW: Which goal to contribute to
   });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -27,13 +32,24 @@ export default function AddExpense() {
     "Travel",
     "Groceries",
     "Personal Care",
+    "Savings & Investments", // NEW CATEGORY
     "Other"
   ];
+
+  const activeGoals = getActiveGoals();
 
   const handleChange = (e) => {
     setForm({
       ...form,
       [e.target.name]: e.target.value
+    });
+  };
+
+  const handleSavingsToggle = (isSavings) => {
+    setForm({
+      ...form,
+      isSavings,
+      goalId: isSavings ? (activeGoals[0]?.id || "") : ""
     });
   };
 
@@ -62,17 +78,33 @@ export default function AddExpense() {
       return;
     }
 
+    // If it's savings but no goal selected
+    if (form.isSavings && !form.goalId) {
+      setError("Please select a goal for your savings");
+      setLoading(false);
+      return;
+    }
+
     try {
-      // Use the API function that matches your backend
-      await addExpense({
+      const expenseData = {
         amount: parseFloat(form.amount),
         category: form.category,
-        note: form.note,
+        note: form.note + (form.isSavings ? " 💰 Savings" : ""),
         date: form.date,
-        user_id: form.user_id
-      });
-      
-      setSuccess("Expense added successfully!");
+        user_id: form.user_id,
+        is_savings: form.isSavings // Send to backend
+      };
+
+      // Add the expense
+      await addExpense(expenseData);
+
+      // If it's savings, also add to the selected goal
+      if (form.isSavings && form.goalId) {
+        await addToGoal(form.goalId, parseFloat(form.amount));
+        setSuccess(`Expense added and ₹${form.amount} contributed to your goal! 🎉`);
+      } else {
+        setSuccess("Expense added successfully!");
+      }
       
       // Reset form
       setForm({
@@ -80,7 +112,9 @@ export default function AddExpense() {
         category: "",
         note: "",
         date: new Date().toISOString().split('T')[0],
-        user_id: localStorage.getItem("user_id") || "1"
+        user_id: localStorage.getItem("user_id") || "1",
+        isSavings: false,
+        goalId: ""
       });
 
       // Redirect to expenses list after 1.5 seconds
@@ -117,7 +151,7 @@ export default function AddExpense() {
         >
           ←
         </button>
-        <h1 style={{ margin: 0, color: "#333" }}>Add New Expense</h1>
+        <h1 style={{ margin: 0, color: "#333" }}>Add Expense</h1>
       </div>
 
       {error && (
@@ -145,6 +179,62 @@ export default function AddExpense() {
           {success}
         </div>
       )}
+
+      {/* Savings vs Expense Toggle */}
+      <div style={{
+        display: "flex",
+        gap: "10px",
+        marginBottom: "25px",
+        backgroundColor: "#f8f9fa",
+        padding: "15px",
+        borderRadius: "10px",
+        border: "1px solid #dee2e6"
+      }}>
+        <button
+          type="button"
+          onClick={() => handleSavingsToggle(false)}
+          style={{
+            flex: 1,
+            padding: "12px",
+            backgroundColor: form.isSavings ? "#e9ecef" : "#007bff",
+            color: form.isSavings ? "#666" : "white",
+            border: "none",
+            borderRadius: "6px",
+            fontSize: "16px",
+            fontWeight: "600",
+            cursor: "pointer",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: "8px"
+          }}
+        >
+          <Wallet size={18} />
+          Expense
+        </button>
+        <button
+          type="button"
+          onClick={() => handleSavingsToggle(true)}
+          style={{
+            flex: 1,
+            padding: "12px",
+            backgroundColor: form.isSavings ? "#28a745" : "#e9ecef",
+            color: form.isSavings ? "white" : "#666",
+            border: "none",
+            borderRadius: "6px",
+            fontSize: "16px",
+            fontWeight: "600",
+            cursor: "pointer",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: "8px"
+          }}
+        >
+          <PiggyBank size={18} />
+          Savings
+        </button>
+      </div>
 
       <form onSubmit={handleSubmit} style={{
         backgroundColor: "#f8f9fa",
@@ -216,6 +306,72 @@ export default function AddExpense() {
           </select>
         </div>
 
+        {/* Goal Selection (Only for Savings) */}
+        {form.isSavings && activeGoals.length > 0 && (
+          <div style={{ marginBottom: "20px" }}>
+            <label style={{
+              display: "block",
+              marginBottom: "8px",
+              fontWeight: "600",
+              color: "#495057"
+            }}>
+              Contribute to Goal *
+            </label>
+            <select
+              name="goalId"
+              value={form.goalId}
+              onChange={handleChange}
+              required
+              style={{
+                width: "100%",
+                padding: "12px",
+                border: "1px solid #ced4da",
+                borderRadius: "6px",
+                fontSize: "16px",
+                backgroundColor: "white",
+                boxSizing: "border-box"
+              }}
+            >
+              <option value="">Select a goal</option>
+              {activeGoals.map(goal => (
+                <option key={goal.id} value={goal.id}>
+                  {goal.title} (₹{goal.currentAmount.toFixed(2)}/₹{goal.targetAmount.toFixed(2)})
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+
+        {form.isSavings && activeGoals.length === 0 && (
+          <div style={{
+            backgroundColor: "#fff3cd",
+            border: "1px solid #ffeaa7",
+            color: "#856404",
+            padding: "12px",
+            borderRadius: "6px",
+            marginBottom: "20px",
+            textAlign: "center"
+          }}>
+            <Target size={18} style={{ marginBottom: "5px" }} />
+            <div>No active goals found.</div>
+            <button 
+              type="button"
+              onClick={() => navigate("/goals")}
+              style={{
+                marginTop: "8px",
+                padding: "8px 16px",
+                backgroundColor: "#28a745",
+                color: "white",
+                border: "none",
+                borderRadius: "4px",
+                cursor: "pointer"
+              }}
+            >
+              Create Your First Goal
+            </button>
+          </div>
+        )}
+
         {/* Date Field */}
         <div style={{ marginBottom: "20px" }}>
           <label style={{
@@ -255,7 +411,7 @@ export default function AddExpense() {
           </label>
           <textarea
             name="note"
-            placeholder="Add a note about this expense..."
+            placeholder={form.isSavings ? "What are you saving for?" : "Add a note about this expense..."}
             value={form.note}
             onChange={handleChange}
             rows="3"
@@ -280,7 +436,7 @@ export default function AddExpense() {
             style={{
               flex: 1,
               padding: "14px",
-              backgroundColor: loading ? "#6c757d" : "#28a745",
+              backgroundColor: loading ? "#6c757d" : (form.isSavings ? "#28a745" : "#007bff"),
               color: "white",
               border: "none",
               borderRadius: "6px",
@@ -289,7 +445,7 @@ export default function AddExpense() {
               cursor: loading ? "not-allowed" : "pointer"
             }}
           >
-            {loading ? "Adding Expense..." : "Add Expense"}
+            {loading ? "Adding..." : (form.isSavings ? "Add Savings" : "Add Expense")}
           </button>
           
           <button 

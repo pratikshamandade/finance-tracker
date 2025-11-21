@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { Home, PieChart, PlusCircle, List, LogOut, Menu, X } from 'lucide-react';
+import { Home, PieChart, PlusCircle, List, LogOut, Menu, X, Target } from 'lucide-react';
 
 export default function Navigation() {
   const { user, logout } = useAuth();
@@ -19,6 +19,7 @@ export default function Navigation() {
     { path: '/add-expense', label: 'Add Expense', icon: PlusCircle },
     { path: '/expenses', label: 'All Expenses', icon: List },
     { path: '/budgets', label: 'Budgets', icon: PieChart },
+    { path: '/goals', label: 'Goals', icon: Target }, // ADD THIS LINE
   ];
 
   const isActive = (path) => location.pathname === path;

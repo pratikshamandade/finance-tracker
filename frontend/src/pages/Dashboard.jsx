@@ -5,6 +5,8 @@ import { useBudget } from "../context/BudgetContext";
 import { PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import { TrendingUp, PieChart as PieChartIcon, Calendar, Wallet, AlertTriangle, Target, Download } from 'lucide-react';
 import ExpenseInsights from "../components/ExpenseInsights";
+import SavingsOverview from "../components/SavingsOverview";
+import NetWorthDashboard from "../components/NetWorthDashboard"; // ADD THIS IMPORT
 
 // Category colors and icons
 const CATEGORY_CONFIG = {
@@ -18,6 +20,7 @@ const CATEGORY_CONFIG = {
   'Travel': { color: '#F7DC6F', icon: '✈️' },
   'Groceries': { color: '#BB8FCE', icon: '🛒' },
   'Personal Care': { color: '#85C1E9', icon: '💅' },
+  'Savings & Investments': { color: '#28a745', icon: '💰' }, // ADDED SAVINGS CATEGORY
   'Other': { color: '#F8C471', icon: '📦' }
 };
 
@@ -319,6 +322,12 @@ export default function Dashboard() {
           ))}
         </div>
       )}
+
+      {/* Savings Overview */}
+      <SavingsOverview expenses={expenses} />
+
+      {/* Net Worth Dashboard - ADD THIS SECTION */}
+      <NetWorthDashboard />
 
       {/* Smart Insights */}
       <ExpenseInsights expenses={expenses} budgets={budgets} />
@@ -699,7 +708,7 @@ export default function Dashboard() {
                 <div style={{ 
                   fontSize: "1.1rem", 
                   fontWeight: "700", 
-                  color: "#e74c3c" 
+                  color: expense.category === 'Savings & Investments' ? "#28a745" : "#e74c3c" 
                 }}>
                   ₹{parseFloat(expense.amount || 0).toFixed(2)}
                 </div>
