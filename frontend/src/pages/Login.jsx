@@ -1,94 +1,79 @@
-import { useState } from "react";
-import { useAuth } from "../context/AuthContext";
+import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
 
-export default function Login() {
-  const navigate = useNavigate();
-  const { login } = useAuth();
-
-  const [form, setForm] = useState({
-    email: "",
-    password: "",
-  });
+const Login = () => {
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [error, setError] = useState("");
-  const [loading, setLoading] = useState(false);
-
-  const handleChange = (e) => {
-    setForm({ ...form, [e.target.name]: e.target.value });
-  };
+  const navigate = useNavigate();
+  const { setUser, setToken } = useAuth();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setError("");
-    setLoading(true);
 
     try {
-      const result = await login(form.email, form.password);
+const response = await fetch("http://localhost:5000/api/auth/login", {        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password }),
+      });
 
-      if (result.success) {
+      const data = await response.json();
+      console.log("Login response:", data);
+
+      if (data.success) {
+        // ✅ Save token and user in localStorage
+        localStorage.setItem("auth_token", data.token);
+        localStorage.setItem("user_data", JSON.stringify(data.user));
+
+        // ✅ Update context
+        setToken(data.token);
+        setUser(data.user);
+
+        // ✅ Redirect to dashboard
         navigate("/dashboard");
       } else {
-        setError(result.error);
+        setError(data.error || "Login failed");
       }
     } catch (err) {
-      setError("An unexpected error occurred");
-    } finally {
-      setLoading(false);
+      console.error("Login error:", err);
+      setError("Something went wrong. Please try again.");
     }
   };
 
   return (
-    <div style={{ maxWidth: "400px", margin: "50px auto", padding: "20px" }}>
-      <h2>Login to Your Account</h2>
-      {error && (
-        <div style={{ color: "red", marginBottom: "15px" }}>{error}</div>
-      )}
-
+    <div style={{ maxWidth: "400px", margin: "0 auto", paddingTop: "60px" }}>
+      <h2 style={{ marginBottom: "20px" }}>Login to Your Account</h2>
+      {error && <p style={{ color: "red", marginBottom: "10px" }}>{error}</p>}
       <form onSubmit={handleSubmit}>
-        <div style={{ marginBottom: "15px" }}>
-          <input
-            type="email"
-            name="email"
-            placeholder="Email"
-            value={form.email}
-            onChange={handleChange}
-            required
-            style={{ width: "100%", padding: "10px", fontSize: "16px" }}
-          />
-        </div>
-
-        <div style={{ marginBottom: "15px" }}>
-          <input
-            type="password"
-            name="password"
-            placeholder="Password"
-            value={form.password}
-            onChange={handleChange}
-            required
-            style={{ width: "100%", padding: "10px", fontSize: "16px" }}
-          />
-        </div>
-
-        <button
-          type="submit"
-          disabled={loading}
-          style={{
-            width: "100%",
-            padding: "12px",
-            backgroundColor: loading ? "#ccc" : "#007bff",
-            color: "white",
-            border: "none",
-            fontSize: "16px",
-            cursor: loading ? "not-allowed" : "pointer",
-          }}
+        <input
+          type="email"
+          placeholder="Email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          required
+          style={{ width: "100%", padding: "10px", marginBottom: "10px" }}
+        />
+        <input
+          type="password"
+          placeholder="Password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          required
+          style={{ width: "100%", padding: "10px", marginBottom: "20px" }}
+        />
+        <button 
+          type="submit" 
+          style={{ width: "100%", padding: "10px", backgroundColor: "#007bff", color: "#fff", border: "none" }}
         >
-          {loading ? "Logging in..." : "Login"}
+          Login
         </button>
       </form>
-
       <p style={{ marginTop: "15px", textAlign: "center" }}>
         Don't have an account? <a href="/register">Register here</a>
       </p>
     </div>
   );
-}
+};
+
+export default Login;

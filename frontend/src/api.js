@@ -1,33 +1,43 @@
-import axios from "axios";
+// TEMPORARY - Basic API functions
+export const getExpenses = async (user_id) => {
+  const response = await fetch(`http://localhost:5000/expenses/all/${user_id}`);
+  return response.json();
+};
 
-const API = axios.create({
-  baseURL: "http://localhost:5000",
-});
+export const addExpense = async (expenseData) => {
+  const response = await fetch('http://localhost:5000/expenses/add', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(expenseData),
+  });
+  return response.json();
+};
 
-// Add token to all requests automatically
-API.interceptors.request.use(
-  (config) => {
-    const token = localStorage.getItem("token");
-    if (token) {
-      config.headers.Authorization = `Bearer ${token}`;
-    }
-    return config;
-  },
-  (error) => {
-    return Promise.reject(error);
-  }
-);
+export const updateExpense = async (id, expenseData) => {
+  const response = await fetch(`http://localhost:5000/expenses/update/${id}`, {
+    method: 'PUT',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(expenseData),
+  });
+  return response.json();
+};
 
-// AUTH APIs
-export const registerUser = (data) => API.post("/auth/register", data);
-export const loginUser = (data) => API.post("/auth/login", data);
+export const deleteExpense = async (id) => {
+  const response = await fetch(`http://localhost:5000/expenses/delete/${id}`, {
+    method: 'DELETE',
+  });
+  return response.json();
+};
 
-// EXPENSE APIs - CORRECTED TO MATCH YOUR BACKEND ROUTES
-export const addExpense = (data) => API.post("/expenses/add", data);
-export const getExpenses = (user_id) => API.get(`/expenses/all/${user_id}`);
-export const updateExpense = (id, data) =>
-  API.put(`/expenses/update/${id}`, data);
-export const deleteExpense = (id) => API.delete(`/expenses/delete/${id}`);
-
-// Get specific expense by ID (if needed)
-export const getExpenseById = (id) => API.get(`/expenses/${id}`);
+export const useSecureAPI = () => {
+  return {
+    getExpenses,
+    addExpense,
+    updateExpense,
+    deleteExpense
+  };
+};

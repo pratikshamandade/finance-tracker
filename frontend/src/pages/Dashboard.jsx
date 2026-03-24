@@ -2,11 +2,14 @@ import React, { useState, useEffect } from "react";
 import { getExpenses } from "../api";
 import { useNavigate } from "react-router-dom";
 import { useBudget } from "../context/BudgetContext";
+import { useGoals } from "../context/GoalsContext";
+import { useNotifications } from '../context/NotificationsContext';
 import { PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import { TrendingUp, PieChart as PieChartIcon, Calendar, Wallet, AlertTriangle, Target, Download } from 'lucide-react';
 import ExpenseInsights from "../components/ExpenseInsights";
 import SavingsOverview from "../components/SavingsOverview";
-import NetWorthDashboard from "../components/NetWorthDashboard"; // ADD THIS IMPORT
+import NetWorthDashboard from "../components/NetWorthDashboard";
+import AIInsights from '../components/AIInsights';
 
 // Category colors and icons
 const CATEGORY_CONFIG = {
@@ -20,7 +23,7 @@ const CATEGORY_CONFIG = {
   'Travel': { color: '#F7DC6F', icon: '✈️' },
   'Groceries': { color: '#BB8FCE', icon: '🛒' },
   'Personal Care': { color: '#85C1E9', icon: '💅' },
-  'Savings & Investments': { color: '#28a745', icon: '💰' }, // ADDED SAVINGS CATEGORY
+  'Savings & Investments': { color: '#28a745', icon: '💰' },
   'Other': { color: '#F8C471', icon: '📦' }
 };
 
@@ -36,27 +39,48 @@ export default function Dashboard() {
   const [alerts, setAlerts] = useState([]);
   const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
+  
+  // Context hooks
   const { getBudget, getBudgetProgress, getRemainingBudget, budgets } = useBudget();
+  const { goals } = useGoals();
+  const { runSmartChecks } = useNotifications(); // ADDED
 
   useEffect(() => {
     fetchExpenses();
   }, []);
 
+  // ADD THIS USEEFFECT FOR SMART NOTIFICATIONS
+  useEffect(() => {
+    if (expenses.length > 0 && !loading) {
+      runSmartChecks(expenses, budgets, goals, stats.thisMonthTotal);
+    }
+  }, [expenses, budgets, goals, stats.thisMonthTotal, loading, runSmartChecks]);
+
   const fetchExpenses = async () => {
-    try {
-      const user_id = localStorage.getItem("user_id") || 1;
-      const res = await getExpenses(user_id);
-      const expensesData = res.data.expenses || [];
+  try {
+    setLoading(true);
+    const user_id = localStorage.getItem("user_id") || 1;
+    const res = await getExpenses(user_id);
+    
+    // ADD PROPER ERROR HANDLING
+    if (res && res.success) {
+      const expensesData = res.expenses || [];
       setExpenses(expensesData);
-      
       calculateStats(expensesData);
       checkBudgetAlerts(expensesData);
-    } catch (error) {
-      console.error("Error fetching expenses:", error);
-    } finally {
-      setLoading(false);
+    } else {
+      console.error('API Error:', res?.error || 'Unknown error');
+      setExpenses([]);
+      calculateStats([]);
     }
-  };
+  } catch (error) {
+    console.error("Error fetching expenses:", error);
+    setExpenses([]);
+    calculateStats([]);
+  } finally {
+    setLoading(false);
+  }
+};
 
   const calculateStats = (expensesData) => {
     const total = expensesData.reduce((sum, expense) => sum + parseFloat(expense.amount || 0), 0);
@@ -142,6 +166,7 @@ export default function Dashboard() {
       summary: stats,
       expenses: expenses,
       budgets: budgets,
+      goals: goals,
       exportDate: new Date().toISOString()
     };
     
@@ -323,10 +348,13 @@ export default function Dashboard() {
         </div>
       )}
 
+      {/* AI Insights */}
+      <AIInsights expenses={expenses} />
+
       {/* Savings Overview */}
       <SavingsOverview expenses={expenses} />
 
-      {/* Net Worth Dashboard - ADD THIS SECTION */}
+      {/* Net Worth Dashboard */}
       <NetWorthDashboard />
 
       {/* Smart Insights */}
@@ -362,11 +390,11 @@ export default function Dashboard() {
             fontWeight: "700", 
             color: "#1a1a1a" 
           }}>
-            ₹{stats.total.toFixed(2)}
+            ₹{stats?.total?.toFixed(2) || '0.00'}
           </p>
           <p style={{ margin: "5px 0 0 0", color: "#666", fontSize: "14px" }}>
-            {stats.count} expenses • Avg: ₹{stats.average.toFixed(2)}
-          </p>
+  {stats?.count || 0} expenses • Avg: ₹{stats?.average?.toFixed(2) || '0.00'}
+</p>
         </div>
 
         <div style={{
@@ -387,16 +415,16 @@ export default function Dashboard() {
             <h3 style={{ margin: 0, color: "#666", fontSize: "14px", fontWeight: "600" }}>THIS MONTH</h3>
           </div>
           <p style={{ 
-            margin: 0, 
-            fontSize: "2rem", 
-            fontWeight: "700", 
-            color: "#1a1a1a" 
-          }}>
-            ₹{stats.thisMonthTotal.toFixed(2)}
-          </p>
+  margin: 0, 
+  fontSize: "2rem", 
+  fontWeight: "700", 
+  color: "#1a1a1a" 
+}}>
+  ₹{stats?.thisMonthTotal?.toFixed(2) || '0.00'}
+</p>
           <p style={{ margin: "5px 0 0 0", color: "#666", fontSize: "14px" }}>
-            {stats.totalBudget > 0 && `of ₹${stats.totalBudget.toFixed(2)} budget`}
-          </p>
+  {stats?.totalBudget > 0 && `of ₹${stats?.totalBudget?.toFixed(2) || '0.00'} budget`}
+</p>
         </div>
 
         <div style={{
@@ -420,14 +448,14 @@ export default function Dashboard() {
             </div>
             <h3 style={{ margin: 0, color: "#666", fontSize: "14px", fontWeight: "600" }}>BUDGET STATUS</h3>
           </div>
-          <p style={{ 
-            margin: 0, 
-            fontSize: "2rem", 
-            fontWeight: "700", 
-            color: "#1a1a1a" 
-          }}>
-            {stats.budgetProgress.toFixed(1)}%
-          </p>
+         <p style={{ 
+  margin: 0, 
+  fontSize: "2rem", 
+  fontWeight: "700", 
+  color: "#1a1a1a" 
+}}>
+  {stats?.budgetProgress?.toFixed(1) || '0'}%
+</p>
           <p style={{ 
             margin: "5px 0 0 0", 
             color: 
