@@ -56,20 +56,22 @@ export default function Dashboard() {
     }
   }, [expenses, budgets, goals, stats.thisMonthTotal, loading, runSmartChecks]);
 
-  const fetchExpenses = async () => {
+ const fetchExpenses = async () => {
   try {
     setLoading(true);
-    const user_id = localStorage.getItem("user_id") || 1;
+
+    const userData = JSON.parse(localStorage.getItem("user_data"));
+    const user_id = userData?.id;
+
     const res = await getExpenses(user_id);
-    
-    // ADD PROPER ERROR HANDLING
+
     if (res && res.success) {
       const expensesData = res.expenses || [];
       setExpenses(expensesData);
       calculateStats(expensesData);
       checkBudgetAlerts(expensesData);
     } else {
-      console.error('API Error:', res?.error || 'Unknown error');
+      console.error("API Error:", res?.error);
       setExpenses([]);
       calculateStats([]);
     }

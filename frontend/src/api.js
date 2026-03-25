@@ -1,43 +1,52 @@
-// TEMPORARY - Basic API functions
-export const getExpenses = async (user_id) => {
-  const response = await fetch(`http://localhost:5000/expenses/all/${user_id}`);
-  return response.json();
-};
+const BASE_URL = "http://localhost:5000/api";
 
-export const addExpense = async (expenseData) => {
-  const response = await fetch('http://localhost:5000/expenses/add', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify(expenseData),
-  });
-  return response.json();
-};
+// Helper for auth token
+const getAuthHeaders = () => {
+  const token = localStorage.getItem("token");
 
-export const updateExpense = async (id, expenseData) => {
-  const response = await fetch(`http://localhost:5000/expenses/update/${id}`, {
-    method: 'PUT',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify(expenseData),
-  });
-  return response.json();
-};
-
-export const deleteExpense = async (id) => {
-  const response = await fetch(`http://localhost:5000/expenses/delete/${id}`, {
-    method: 'DELETE',
-  });
-  return response.json();
-};
-
-export const useSecureAPI = () => {
   return {
-    getExpenses,
-    addExpense,
-    updateExpense,
-    deleteExpense
+    "Content-Type": "application/json",
+    Authorization: `Bearer ${token}`,
   };
+};
+
+// ✅ GET ALL EXPENSES
+export const getExpenses = async (userId) => {
+  const response = await fetch(`${BASE_URL}/expenses/all/${userId}`, {
+    headers: getAuthHeaders(),
+  });
+
+  return response.json();
+};
+
+// ✅ ADD EXPENSE
+export const addExpense = async (data) => {
+  const response = await fetch(`${BASE_URL}/expenses/add`, {
+    method: "POST",
+    headers: getAuthHeaders(),
+    body: JSON.stringify(data),
+  });
+
+  return response.json();
+};
+
+// ✅ DELETE
+export const deleteExpense = async (id) => {
+  const response = await fetch(`${BASE_URL}/expenses/delete/${id}`, {
+    method: "DELETE",
+    headers: getAuthHeaders(),
+  });
+
+  return response.json();
+};
+
+// ✅ UPDATE
+export const updateExpense = async (id, data) => {
+  const response = await fetch(`${BASE_URL}/expenses/update/${id}`, {
+    method: "PUT",
+    headers: getAuthHeaders(),
+    body: JSON.stringify(data),
+  });
+
+  return response.json();
 };

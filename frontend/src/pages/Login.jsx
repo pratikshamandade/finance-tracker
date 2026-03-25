@@ -13,34 +13,35 @@ const Login = () => {
     e.preventDefault();
 
     try {
-const response = await fetch("http://localhost:5000/api/auth/login", {        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
-      });
+  const response = await fetch("http://localhost:5000/api/auth/login", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email, password }),
+  });
 
-      const data = await response.json();
-      console.log("Login response:", data);
+  const data = await response.json();
+  console.log("Login response:", data);
 
-      if (data.success) {
-        // ✅ Save token and user in localStorage
-        localStorage.setItem("auth_token", data.token);
-        localStorage.setItem("user_data", JSON.stringify(data.user));
+  if (data.success) {
+    // ✅ ONLY STORE THESE (IMPORTANT)
+    localStorage.setItem("token", data.token);
+    localStorage.setItem("user_id", data.user.id);
 
-        // ✅ Update context
-        setToken(data.token);
-        setUser(data.user);
+    // ✅ Update context
+    setToken(data.token);
+    setUser(data.user);
 
-        // ✅ Redirect to dashboard
-        navigate("/dashboard");
-      } else {
-        setError(data.error || "Login failed");
-      }
-    } catch (err) {
-      console.error("Login error:", err);
-      setError("Something went wrong. Please try again.");
-    }
+    // ✅ Redirect
+    navigate("/dashboard");
+  } else {
+    setError(data.error || "Login failed");
+  }
+
+} catch (err) {
+  console.error("Login error:", err);
+  setError("Something went wrong. Please try again.");
+}
   };
-
   return (
     <div style={{ maxWidth: "400px", margin: "0 auto", paddingTop: "60px" }}>
       <h2 style={{ marginBottom: "20px" }}>Login to Your Account</h2>

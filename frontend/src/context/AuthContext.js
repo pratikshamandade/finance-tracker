@@ -8,39 +8,25 @@ export const AuthProvider = ({ children }) => {
   const [token, setToken] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  // Check auth status on app load
+  // ✅ Check auth on load
   useEffect(() => {
-    const storedToken = localStorage.getItem("auth_token");
-    const storedUser = localStorage.getItem("user_data");
+    const storedToken = localStorage.getItem("token");
+    const storedUserId = localStorage.getItem("user_id");
 
-    if (storedToken && storedUser) {
+    if (storedToken && storedUserId) {
       setToken(storedToken);
-      setUser(JSON.parse(storedUser));
+      setUser({ id: storedUserId });
     }
 
     setLoading(false);
   }, []);
 
-  // Authenticated fetch
-  const authFetch = async (url, options = {}) => {
-    const headers = {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${token}`,
-      ...options.headers,
-    };
-
-    return fetch(url, {
-      ...options,
-      headers,
-    });
-  };
-
-  // ✅ MOVE logout here
+  // ✅ Logout
   const logout = () => {
     setUser(null);
     setToken(null);
-    localStorage.removeItem("auth_token");
-    localStorage.removeItem("user_data");
+    localStorage.removeItem("token");
+    localStorage.removeItem("user_id");
   };
 
   return (
@@ -51,8 +37,7 @@ export const AuthProvider = ({ children }) => {
         loading,
         setUser,
         setToken,
-        authFetch,
-        logout, // expose logout
+        logout,
       }}
     >
       {children}
